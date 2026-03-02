@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🚑 Ambulance Dispatch Console</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@400;600;800&display=swap');
+
+  :root {
+    --red:    #E53935;
+    --blue:   #1A73E8;
+    --green:  #34A853;
+    --yellow: #F9A825;
+    --dark:   #0D1117;
+    --card:   #161B22;
+    --border: #30363D;
+    --text:   #E6EDF3;
+    --muted:  #8B949E;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo { font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+  .status-pill {
+    padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .status-pill.connected    { background: rgba(52,168,83,.2);  color: var(--green); }
+  .status-pill.disconnected { background: rgba(229,57,53,.2);  color: var(--red);   }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 24px;
+    padding: 24px 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1.5px; color: var(--muted); margin-bottom: 20px;
+  }
+
+  /* ── Form ── */
+  .field { margin-bottom: 16px; }
+  label  { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+  input, textarea, select {
+    width: 100%; background: var(--dark); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 12px 14px;
+    font-family: 'Sora', sans-serif; font-size: 14px; outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, textarea:focus { border-color: var(--blue); }
+  textarea { min-height: 80px; resize: vertical; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ── Map picker ── */
+  #map-picker {
+    width: 100%; height: 320px; border-radius: 12px;
+    border: 1px solid var(--border); margin-bottom: 16px; overflow: hidden;
+  }
+  .map-hint {
+    font-size: 12px; color: var(--muted); margin-bottom: 16px;
+    padding: 10px 14px; background: rgba(26,115,232,.1);
+    border-radius: 8px; border-left: 3px solid var(--blue);
+  }
+  .coord-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; color: var(--blue);
+    padding: 10px 14px; background: rgba(26,115,232,.08);
+    border-radius: 8px; margin-bottom: 16px;
+  }
+
+  /* ── Buttons ── */
+  .btn-send {
+    width: 100%; padding: 16px; border-radius: 12px; border: none; cursor: pointer;
+    font-family: 'Sora', sans-serif; font-size: 16px; font-weight: 800;
+    background: var(--red); color: #fff;
+    transition: transform .1s, box-shadow .2s;
+    box-shadow: 0 4px 20px rgba(229,57,53,.4);
+  }
+  .btn-send:hover  { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(229,57,53,.5); }
+  .btn-send:active { transform: translateY(0); }
+  .btn-send:disabled { background: #444; box-shadow: none; cursor: not-allowed; }
+
+  /* ── Status panel ── */
+  .status-box {
+    padding: 16px; border-radius: 12px; margin-bottom: 16px;
+    font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .status-box.waiting  { background: rgba(139,148,158,.1); color: var(--muted); }
+  .status-box.pending  { background: rgba(249,168,37,.1);  color: var(--yellow); }
+  .status-box.accepted { background: rgba(52,168,83,.1);   color: var(--green);  }
+  .status-box.rejected { background: rgba(229,57,53,.1);   color: var(--red);    }
+
+  /* ── Log ── */
+  .log-wrap {
+    background: var(--dark); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; height: 200px;
+    overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .log-entry { margin-bottom: 4px; line-height: 1.5; }
+  .log-entry.info  { color: var(--muted);  }
+  .log-entry.ok    { color: var(--green);  }
+  .log-entry.warn  { color: var(--yellow); }
+  .log-entry.error { color: var(--red);    }
+
+  /* ── Quick presets ── */
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .preset-btn {
+    padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--dark);
+    color: var(--muted); cursor: pointer; transition: all .15s;
+  }
+  .preset-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+  /* ── Pulse dot ── */
+  .dot { width: 8px; height: 8px; border-radius: 4px; display: inline-block; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .dot.pulse { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">🚑 Ambulance Dispatch Console</div>
+  <div class="status-pill disconnected" id="conn-pill">
+    <span class="dot pulse" style="background:#E53935" id="conn-dot"></span>
+    <span id="conn-text">Connecting…</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── LEFT: Alert form ── -->
+  <div>
+    <div class="card" style="margin-bottom:24px">
+      <div class="card-title">📍 Pick Destination on Map</div>
+      <p class="map-hint">Click anywhere on the map to set the emergency destination.</p>
+      <div id="map-picker"></div>
+      <div class="coord-display" id="coord-display">No location selected — click on map</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🚨 Send Emergency Alert</div>
+
+      <!-- Quick presets -->
+      <div class="card-title" style="margin-bottom:8px">Quick Locations</div>
+      <div class="presets">
+        <button class="preset-btn" onclick="setPreset(11.0168,76.9558,'Coimbatore City Center')">Coimbatore Center</button>
+        <button class="preset-btn" onclick="setPreset(11.0504,76.9850,'Coimbatore Railway Station')">Railway Station</button>
+        <button class="preset-btn" onclick="setPreset(11.0178,76.9720,'GH Hospital Coimbatore')">GH Hospital</button>
+        <button class="preset-btn" onclick="setPreset(10.9081,76.9518,'Tirupur City')">Tirupur</button>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>👤 Patient Name</label>
+          <input id="patientName" placeholder="e.g. Ravi Kumar" />
+        </div>
+        <div class="field">
+          <label>📞 Phone</label>
+          <input id="patientPhone" placeholder="e.g. 9876543210" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>📍 Address / Description</label>
+        <input id="address" placeholder="e.g. 12 Gandhi Nagar, Coimbatore" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label>🧭 Latitude</label>
+          <input id="lat" type="number" step="0.0001" placeholder="11.0168" />
+        </div>
+        <div class="field">
+          <label>🧭 Longitude</label>
+          <input id="lng" type="number" step="0.0001" placeholder="76.9558" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>📝 Notes (optional)</label>
+        <textarea id="notes" placeholder="Chest pain, unconscious, 2nd floor…"></textarea>
+      </div>
+
+      <button class="btn-send" id="sendBtn" onclick="sendAlert()">
+        🚨 SEND ALERT TO AMBULANCE
+      </button>
+    </div>
+  </div>
+
+  <!-- ── RIGHT: Status panel ── -->
+  <div>
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">📡 Ambulance Response</div>
+
+      <div class="status-box waiting" id="status-box">
+        <span id="status-icon">⏳</span>
+        <span id="status-text">No alert sent yet</span>
+      </div>
+
+      <div style="font-size:13px; color:var(--muted); margin-bottom:6px">Last alert ID</div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--blue); margin-bottom:16px" id="alert-id-display">—</div>
+
+      <div style="font-size:13px; color:var(--muted); margin-bottom:6px">Destination sent</div>
+      <div style="font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text); margin-bottom:16px" id="dest-display">—</div>
+
+      <button onclick="refreshStatus()" style="
+        width:100%; padding:10px; border-radius:10px; border:1px solid var(--border);
+        background:var(--dark); color:var(--muted); cursor:pointer; font-size:13px;
+      ">↻ Refresh Status</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Activity Log</div>
+      <div class="log-wrap" id="log"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Google Maps picker -->
+<script>
+  const SERVER = window.location.origin; // same origin as server
+  let pickedLat = null, pickedLng = null;
+  let map, marker, statusInterval;
+
+  // ── Init Google Maps ───────────────────────────────────────────────────────
+  function initMap() {
+    map = new google.maps.Map(document.getElementById('map-picker'), {
+      center: { lat: 11.0168, lng: 76.9558 },
+      zoom: 13,
+      mapTypeId: 'roadmap',
+      disableDefaultUI: false,
+    });
+    map.addListener('click', (e) => {
+      pickedLat = e.latLng.lat();
+      pickedLng = e.latLng.lng();
+      document.getElementById('lat').value = pickedLat.toFixed(6);
+      document.getElementById('lng').value = pickedLng.toFixed(6);
+      document.getElementById('coord-display').textContent =
+        `📍 ${pickedLat.toFixed(6)}, ${pickedLng.toFixed(6)}`;
+
+      if (marker) marker.setMap(null);
+      marker = new google.maps.Marker({
+        position: { lat: pickedLat, lng: pickedLng },
+        map, title: 'Destination',
+        icon: { url: 'http://maps.google.com/mapfiles/ms/icons/red-dot.png' }
+      });
+      addLog(`📍 Destination picked: ${pickedLat.toFixed(4)}, ${pickedLng.toFixed(4)}`, 'info');
+      reverseGeocode(pickedLat, pickedLng);
+    });
+    addLog('🗺️ Map loaded', 'ok');
+    startPolling();
+  }
+
+  // ── Reverse geocode to fill address ───────────────────────────────────────
+  function reverseGeocode(lat, lng) {
+    const gc = new google.maps.Geocoder();
+    gc.geocode({ location: { lat, lng } }, (results, status) => {
+      if (status === 'OK' && results[0]) {
+        document.getElementById('address').value = results[0].formatted_address;
+        addLog(`🏠 Address: ${results[0].formatted_address}`, 'info');
+      }
+    });
+  }
+
+  // ── Preset locations ───────────────────────────────────────────────────────
+  function setPreset(lat, lng, name) {
+    pickedLat = lat; pickedLng = lng;
+    document.getElementById('lat').value = lat;
+    document.getElementById('lng').value = lng;
+    document.getElementById('address').value = name;
+    document.getElementById('coord-display').textContent = `📍 ${lat}, ${lng}`;
+    map.setCenter({ lat, lng });
+    if (marker) marker.setMap(null);
+    marker = new google.maps.Marker({ position: { lat, lng }, map, title: name });
+    addLog(`📌 Preset selected: ${name}`, 'info');
+  }
+
+  // ── Send alert ─────────────────────────────────────────────────────────────
+  async function sendAlert() {
+    const lat  = parseFloat(document.getElementById('lat').value);
+    const lng  = parseFloat(document.getElementById('lng').value);
+    const name = document.getElementById('patientName').value.trim();
+    const phone= document.getElementById('patientPhone').value.trim();
+    const addr = document.getElementById('address').value.trim();
+    const notes= document.getElementById('notes').value.trim();
+
+    if (!lat || !lng) {
+      alert('Please pick a destination on the map first!');
+      return;
+    }
+
+    const payload = {
+      patientName:  name  || 'Unknown Patient',
+      patientPhone: phone || '',
+      address:      addr  || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+      notes:        notes || '',
+      destination:  { latitude: lat, longitude: lng },
+    };
+
+    addLog(`🚨 Sending alert: ${JSON.stringify(payload)}`, 'warn');
+    document.getElementById('sendBtn').disabled = true;
+    document.getElementById('sendBtn').textContent = '⏳ Sending…';
+
+    try {
+      const res  = await fetch(`${SERVER}/send-alert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      addLog(`✅ Alert sent! ID: ${data.id}`, 'ok');
+      document.getElementById('alert-id-display').textContent = data.id;
+      document.getElementById('dest-display').textContent =
+        `${lat.toFixed(5)}, ${lng.toFixed(5)}\n${addr}`;
+      setStatusBox('pending', '📡', 'Waiting for ambulance response…');
+    } catch (err) {
+      addLog(`❌ Failed to send alert: ${err.message}`, 'error');
+    }
+
+    document.getElementById('sendBtn').disabled = false;
+    document.getElementById('sendBtn').textContent = '🚨 SEND ALERT TO AMBULANCE';
+  }
+
+  // ── Poll status ────────────────────────────────────────────────────────────
+  function startPolling() {
+    statusInterval = setInterval(refreshStatus, 3000);
+    refreshStatus();
+  }
+
+  async function refreshStatus() {
+    try {
+      const res  = await fetch(`${SERVER}/status`);
+      const data = await res.json();
+      const a    = data.alert;
+
+      // Connection pill
+      document.getElementById('conn-pill').className = 'status-pill connected';
+      document.getElementById('conn-dot').style.background = '#34A853';
+      document.getElementById('conn-text').textContent = 'Connected';
+
+      if (a.status === 'accepted') {
+        setStatusBox('accepted', '✅', 'Ambulance ACCEPTED the alert!');
+        addLog('✅ Ambulance accepted', 'ok');
+      } else if (a.status === 'rejected') {
+        setStatusBox('rejected', '❌', `Alert REJECTED (${a.reason || 'manual'})`);
+        addLog(`❌ Ambulance rejected: ${a.reason || 'manual'}`, 'error');
+      } else if (a.status === 'pending') {
+        setStatusBox('pending', '📡', 'Alert pending — waiting for response…');
+      }
+    } catch (err) {
+      document.getElementById('conn-pill').className = 'status-pill disconnected';
+      document.getElementById('conn-dot').style.background = '#E53935';
+      document.getElementById('conn-text').textContent = 'Disconnected';
+    }
+  }
+
+  // ── Status box helper ─────────────────────────────────────────────────────
+  let lastStatus = '';
+  function setStatusBox(type, icon, text) {
+    if (lastStatus === type + text) return; // avoid spam
+    lastStatus = type + text;
+    const box = document.getElementById('status-box');
+    box.className = `status-box ${type}`;
+    document.getElementById('status-icon').textContent = icon;
+    document.getElementById('status-text').textContent = text;
+    if (type !== 'waiting') addLog(`📊 Status → ${text}`, type === 'accepted' ? 'ok' : type === 'rejected' ? 'error' : 'warn');
+  }
+
+  // ── Log helper ─────────────────────────────────────────────────────────────
+  function addLog(msg, type = 'info') {
+    const wrap = document.getElementById('log');
+    const time = new Date().toLocaleTimeString();
+    const div  = document.createElement('div');
+    div.className = `log-entry ${type}`;
+    div.textContent = `[${time}] ${msg}`;
+    wrap.appendChild(div);
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+</script>
+
+<!-- Replace YOUR_GOOGLE_MAPS_KEY below -->
+<script async defer
+  src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAVz9omOzS8B29CEi50AkrNPMPn3JXhbcg&callback=initMap">
+</script>
+
+</body>
+</html>

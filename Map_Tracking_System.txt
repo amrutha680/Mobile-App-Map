@@ -1,0 +1,67 @@
+Map/GIS Based Tracking System Layers
+
+[ Layer 6 ]  UI / Visualization (Map)
+[ Layer 5 ]  Map SDK (Rendering engine) ex: ArcGIS JS, Google Maps SDK, MapBox 
+[ Layer 4 ]  Tracking & Events API (Live Updates) ex: Web Socket, REST APIs
+[ Layer 3 ]  Routing & Geo-logic (Routing Engine) ex: OSRM, GraphHopper, Google Directions API, ArcGIS Server
+[ Layer 2 ]  Spatial Data Store (Location Storage) ex: PostGIS, MongoDB, ArcGIS Geodatabase
+[ Layer 1 ]  Data Sources (GPS / Devices) ex: Mobile/Laptop/GPS Gadgets
+
+1. ArcGIS: 
+	GPS → Backend
+		→ ArcGIS GeoDatabase
+		→ ArcGIS Server (routing, geo)
+		→ ArcGIS SDK (web/mobile)
+		→ UI
+		
+	ArcGIS-based architectures provide an integrated, end-to-end GIS platform in which spatial data storage, routing, 
+	analytics, real-time feeds, and visualization are tightly coupled. 
+	This approach is widely adopted in mission-critical public safety systems due to its mature tooling, 
+	offline capabilities, and enterprise support.
+	However, it comes with higher licensing costs and limited openness.
+	
+	Pros: Integration Friendly along with Built-in systems
+	Cons: High Cost and not everything opensource
+	Alternative: SuperMap GIS
+	Used By : Motorola Public Safety Solutions, Hexagon Safety & Infrastructure, Honeywell – City Suite & Safe City, 
+	Esri ArcGIS Public Safety Solutions
+
+
+2. OSM:
+	GPS → Backend 
+		→ PostGIS
+		→ OSRM / GraphHopper
+		→ WebSocket API
+		→ Mapbox / Leaflet 
+		→ UI
+		
+	OpenStreetMap (OSM)-based architectures adopt a modular, open-source approach where spatial storage (PostGIS), 
+	routing engines (OSRM or GraphHopper), real-time event streaming, and map rendering libraries are independently integrated. 
+	This model offers high flexibility, cost efficiency, and vendor independence, 
+	but requires greater system design effort and operational expertise. In public safety contexts, 
+	this approach is commonly observed in disaster management and crisis response platforms rather than traditional CAD systems.
+	
+	Pros: Cheap & Open Source
+	Cons: Complex design which integrats with various opensource systems 
+	Used By : Uber, Sahana Eden Disaster Management, Ushahidi Platform
+
+
+3. Google Map:
+	GPS → Backend
+		→ MySQL/Postgres/Redis/MongoDB
+		→ Google Directions API
+		→ Google Maps SDK
+		→ UI
+		
+	Google Maps–based architectures are primarily visualization- and navigation-oriented and are 
+	well suited for consumer-facing or travel-related applications. 
+	In safety-related systems, Google Maps is generally restricted to UI-level visualization and address lookup, 
+	while core safety logic, routing policies, and event decision-making remain external. 
+	Due to cost, limited offline support, and lack of advanced spatial intelligence, 
+	Google Maps is not commonly used as the primary GIS engine in public safety command and control systems.
+	
+	Pros: Easy Integration & Reliability
+	Cons: High Cost & Limitations. Not majorly used in Safety Systems except for UI
+	Used By : MakeMyTrip, Citizen App (US)
+	
+	
